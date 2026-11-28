@@ -1,0 +1,119 @@
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --text: #08060d;
+  --muted: #6b6375;
+  --primary: #2563eb;
+  --border: #e5e4e7;
+  --error: #b91c1c;
+  --error-bg: #fee2e2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pay-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.pay-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pay-header h1 { margin: 0; font-size: 22px; }
+.pay-header span { color: var(--muted); font-size: 12px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card h2 { margin: 0 0 8px; font-size: 18px; }
+.amount { font-size: 26px; font-weight: 700; margin: 0 0 16px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+
+input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.mp-field {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 44px;
+  padding: 0 10px;
+}
+
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  background: #fff;
+}
+
+#saved-cards-section {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+}
+
+#saved-cards-section h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.row { display: flex; gap: 12px; }
+.row > div { flex: 1; }
+
+button, .primary {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  width: 100%;
+}
+
+button:disabled { opacity: .6; cursor: not-allowed; }
+
+.error {
+  background: var(--error-bg);
+  border-color: #fecaca;
+  color: var(--error);
+}
+
+.error-text { color: var(--error); font-size: 13px; margin-top: 12px; }

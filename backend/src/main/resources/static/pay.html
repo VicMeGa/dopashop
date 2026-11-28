@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pago seguro · dopaShop</title>
+  <link rel="stylesheet" href="/pay-assets/pay.css">
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+</head>
+<body>
+  <main class="pay-shell">
+    <header class="pay-header">
+      <h1>dopaShop</h1>
+      <span>Pago seguro con Mercado Pago</span>
+    </header>
+
+    <section id="loading" class="card">Cargando...</section>
+    <section id="error" class="card error" hidden></section>
+
+    <section id="payment-section" class="card" hidden>
+      <h2>Pagar orden</h2>
+      <p id="amount" class="amount"></p>
+
+      <div id="saved-cards-section" hidden>
+        <h3>Tarjetas guardadas</h3>
+        <label for="saved-card-select">Elegí una tarjeta</label>
+        <select id="saved-card-select"></select>
+        <label>CVV</label>
+        <div id="saved-card-cvv" class="mp-field"></div>
+        <button id="pay-saved-card" class="primary">Pagar con tarjeta guardada</button>
+        <p id="saved-card-error" class="error-text" hidden></p>
+        <p class="muted">O pagá con otra tarjeta abajo.</p>
+      </div>
+
+      <div id="payment-brick"></div>
+    </section>
+
+    <section id="cards-section" class="card" hidden>
+      <h2>Agregar tarjeta</h2>
+      <p class="muted">Solo se aceptan tarjetas de crédito o débito.</p>
+      <label for="cardholderName">Titular</label>
+      <input id="cardholderName" autocomplete="cc-name" placeholder="Nombre como figura en la tarjeta">
+      <label>Número de tarjeta</label>
+      <div id="cardNumber" class="mp-field"></div>
+      <div class="row">
+        <div>
+          <label>Vencimiento</label>
+          <div id="expirationDate" class="mp-field"></div>
+        </div>
+        <div>
+          <label>CVV</label>
+          <div id="securityCode" class="mp-field"></div>
+        </div>
+      </div>
+      <label for="identificationNumber">RFC / identificación (opcional)</label>
+      <input id="identificationNumber" placeholder="RFC">
+      <label for="alias">Alias (opcional)</label>
+      <input id="alias" placeholder="Ej: Mi Visa principal">
+      <button id="save-card" class="primary">Guardar tarjeta</button>
+      <p id="card-error" class="error-text" hidden></p>
+    </section>
+
+    <section id="result" class="card" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-message"></p>
+      <a id="back" class="primary" href="#">Volver</a>
+    </section>
+  </main>
+  <script src="/pay-assets/pay.js"></script>
+</body>
+</html>
