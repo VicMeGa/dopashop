@@ -45,6 +45,7 @@ fun MainScaffold(
     val isDetailRoute = route == "product/{productId}" ||
         route == "orders/{orderId}" ||
         route == "order-confirmed/{orderId}" ||
+        route == "payment-webview?url={url}&mode={mode}&orderId={orderId}" ||
         route == "stores/{storeId}"
 
     fun closeDrawer() {
@@ -287,6 +288,7 @@ private fun titleForRoute(route: String?): String = when (route) {
     "product/{productId}" -> "Detalle de producto"
     "orders/{orderId}" -> "Detalle de orden"
     "order-confirmed/{orderId}" -> "Compra confirmada"
+    "payment-webview?url={url}&mode={mode}&orderId={orderId}" -> "Pago"
     "stores/{storeId}" -> "Tienda"
     else -> "dopaPC"
 }

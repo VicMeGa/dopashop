@@ -15,10 +15,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,20 +43,28 @@ private val TEXT_COLOR = Color(0xFF08060d)
 private val MUTED_COLOR = Color(0xFF6b6375)
 private val BORDER_COLOR = Color(0xFFe5e4e7)
 private val SUCCESS_COLOR = Color(0xFF16a34a)
+private val PRIMARY_COLOR = Color(0xFF2563eb)
+private val ERROR_COLOR = Color(0xFFb91c1c)
 
 @Composable
 fun OrderConfirmedScreen(
     viewModel: OrderDetailViewModel,
     orderId: Long,
+    onOpenPayment: (String) -> Unit,
     onBackToCatalog: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(orderId) { viewModel.loadOrder(orderId) }
+    LaunchedEffect(orderId) { viewModel.pollOrder(orderId) }
+    LaunchedEffect(uiState.paymentUrl) {
+        val url = uiState.paymentUrl ?: return@LaunchedEffect
+        viewModel.consumePaymentUrl()
+        onOpenPayment(url)
+    }
 
     val order = uiState.order
     when {
-        uiState.isLoading -> {
+        uiState.isLoading && order == null -> {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -68,7 +78,7 @@ fun OrderConfirmedScreen(
         order == null -> {
             OrderConfirmedError(
                 message = uiState.errorMessage ?: "No se pudo cargar la orden.",
-                onRetry = { viewModel.loadOrder(orderId) },
+                onRetry = { viewModel.pollOrder(orderId) },
                 onBackToCatalog = onBackToCatalog
             )
         }
@@ -76,6 +86,12 @@ fun OrderConfirmedScreen(
         else -> {
             OrderConfirmedContent(
                 order = order,
+                errorMessage = uiState.errorMessage,
+                isPolling = uiState.isPolling,
+                timedOut = uiState.timedOut,
+                isRetrying = uiState.isRetrying,
+                onRetryStatus = { viewModel.pollOrder(orderId) },
+                onRetryPayment = { viewModel.retryPayment(orderId) },
                 onBackToCatalog = onBackToCatalog
             )
         }
@@ -85,8 +101,20 @@ fun OrderConfirmedScreen(
 @Composable
 private fun OrderConfirmedContent(
     order: OrderResponse,
+    errorMessage: String?,
+    isPolling: Boolean,
+    timedOut: Boolean,
+    isRetrying: Boolean,
+    onRetryStatus: () -> Unit,
+    onRetryPayment: () -> Unit,
     onBackToCatalog: () -> Unit
 ) {
+    val paymentStatus = order.latestPaymentStatus
+    val approved = order.status == "CONFIRMED" || paymentStatus == "APPROVED"
+    val rejected = paymentStatus == "REJECTED" || paymentStatus == "CANCELLED"
+    val cancelled = order.status == "CANCELLED"
+    val canRetry = !approved && !cancelled && (rejected || paymentStatus == null)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -96,33 +124,37 @@ private fun OrderConfirmedContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .background(Color(0xFFdcfce7), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "✓",
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = SUCCESS_COLOR
-            )
-        }
+        StatusHeader(
+            approved = approved,
+            rejected = rejected,
+            cancelled = cancelled
+        )
 
         Text(
-            text = "¡Compra realizada!",
+            text = when {
+                approved -> "¡Compra realizada!"
+                cancelled -> "Orden cancelada"
+                rejected -> "Pago no completado"
+                else -> "Pago en proceso"
+            },
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = TEXT_COLOR
         )
 
         Text(
-            text = "Tu pedido fue confirmado correctamente.",
+            text = when {
+                approved -> "Tu pedido fue confirmado correctamente."
+                cancelled -> "El pago no se completó y la orden fue cancelada."
+                rejected -> "Mercado Pago rechazó el pago. Podés intentarlo de nuevo."
+                else -> "Estamos esperando la confirmación de Mercado Pago."
+            },
             fontSize = 14.sp,
             color = MUTED_COLOR,
             textAlign = TextAlign.Center
         )
+
+        errorMessage?.let { ErrorBanner(message = it) }
 
         Card(
             shape = RoundedCornerShape(10.dp),
@@ -148,6 +180,16 @@ private fun OrderConfirmedContent(
                 ) {
                     Text("Estado", fontSize = 13.sp, color = MUTED_COLOR)
                     OrderStatusBadge(status = order.status)
+                }
+                paymentStatus?.let { status ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Pago", fontSize = 13.sp, color = MUTED_COLOR)
+                        OrderStatusBadge(status = status, type = OrderBadgeType.PAYMENT)
+                    }
                 }
             }
         }
@@ -175,7 +217,7 @@ private fun OrderConfirmedContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Total pagado",
+                    text = "Total",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TEXT_COLOR
@@ -209,6 +251,40 @@ private fun OrderConfirmedContent(
             }
         }
 
+        if (isPolling) {
+            Text(
+                text = "Actualizando estado...",
+                fontSize = 13.sp,
+                color = MUTED_COLOR
+            )
+        } else if ((timedOut || errorMessage != null) && !approved && !rejected) {
+            Text(
+                text = "La confirmación puede demorar unos minutos. Podés actualizar el estado.",
+                fontSize = 13.sp,
+                color = MUTED_COLOR,
+                textAlign = TextAlign.Center
+            )
+            OutlinedButton(
+                onClick = onRetryStatus,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Actualizar estado")
+            }
+        }
+
+        if (canRetry) {
+            Button(
+                onClick = onRetryPayment,
+                enabled = !isRetrying,
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PRIMARY_COLOR),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isRetrying) "Abriendo pago..." else "Reintentar pago")
+            }
+        }
+
         Button(
             onClick = onBackToCatalog,
             shape = RoundedCornerShape(8.dp),
@@ -216,6 +292,43 @@ private fun OrderConfirmedContent(
         ) {
             Text("Volver al catálogo")
         }
+    }
+}
+
+@Composable
+private fun StatusHeader(
+    approved: Boolean,
+    rejected: Boolean,
+    cancelled: Boolean
+) {
+    val background = when {
+        approved -> Color(0xFFdcfce7)
+        rejected || cancelled -> Color(0xFFfee2e2)
+        else -> Color(0xFFdbeafe)
+    }
+    val content = when {
+        approved -> SUCCESS_COLOR
+        rejected || cancelled -> ERROR_COLOR
+        else -> PRIMARY_COLOR
+    }
+    val symbol = when {
+        approved -> "✓"
+        rejected || cancelled -> "!"
+        else -> "…"
+    }
+
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .background(background, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            fontSize = 36.sp,
+            fontWeight = FontWeight.Bold,
+            color = content
+        )
     }
 }
 

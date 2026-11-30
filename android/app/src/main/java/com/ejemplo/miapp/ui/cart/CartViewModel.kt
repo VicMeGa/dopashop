@@ -64,6 +64,14 @@ class CartViewModel(
         }
     }
 
+    fun refresh() {
+        if (session.value == null) {
+            _uiState.update { it.copy(isLoading = false, items = guestItems, errorMessage = null) }
+            return
+        }
+        viewModelScope.launch { syncForUser() }
+    }
+
     fun add(product: ProductResponse) {
         if (product.stock <= 0) return
 
