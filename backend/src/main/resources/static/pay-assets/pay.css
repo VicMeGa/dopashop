@@ -35,6 +35,16 @@ body {
 .pay-header h1 { margin: 0; font-size: 22px; }
 .pay-header span { color: var(--muted); font-size: 12px; }
 
+.cancel-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.cancel-link:hover { text-decoration: underline; }
+
 .card {
   background: var(--card);
   border: 1px solid var(--border);

@@ -1,19 +1,18 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import * as pmApi from '../../api/paymentMethods.api'
-import CardForm from './components/CardForm'
 
 export default function PaymentMethodsPage() {
-  const [methods, setMethods] = useState([])
+  const [cards, setCards] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showForm, setShowForm] = useState(false)
+  const [adding, setAdding] = useState(false)
   const [deleting, setDeleting] = useState(null)
 
   async function load() {
     try {
       const data = await pmApi.getPaymentMethods()
-      setMethods(data)
+      setCards(data.cards || [])
     } catch (e) {
       setError(e.message)
     } finally {
@@ -23,17 +22,23 @@ export default function PaymentMethodsPage() {
 
   useEffect(() => { load() }, [])
 
-  async function handleCreate(data) {
-    await pmApi.createPaymentMethod(data)
-    setShowForm(false)
-    load()
+  async function handleAdd() {
+    setError('')
+    setAdding(true)
+    try {
+      const session = await pmApi.createCardSession(`${window.location.origin}/payment-methods`)
+      window.location.assign(session.paymentUrl)
+    } catch (e) {
+      setError(e.message)
+      setAdding(false)
+    }
   }
 
   async function handleDelete(id) {
     setDeleting(id)
     try {
       await pmApi.deletePaymentMethod(id)
-      load()
+      setCards(prev => prev.filter(card => card.id !== id))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -48,30 +53,30 @@ export default function PaymentMethodsPage() {
       <main className="store-main">
         <div className="page-header">
           <h2>Mis métodos de pago</h2>
-          <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancelar' : 'Agregar tarjeta'}
+          <button className="btn-primary" onClick={handleAdd} disabled={adding}>
+            {adding ? 'Abriendo...' : 'Agregar tarjeta'}
           </button>
         </div>
 
         {error && <p className="auth-error">{error}</p>}
 
-        {showForm && (
-          <CardForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />
-        )}
+        <p className="checkout-option-detail">
+          Las tarjetas se ingresan en Mercado Pago. Solo guardamos la marca y los últimos 4 dígitos.
+        </p>
 
         <div className="payment-methods-list">
-          {methods.length === 0 && !showForm && (
-            <p className="empty-state">No tenés métodos de pago guardados.</p>
+          {cards.length === 0 && (
+            <p className="empty-state">No tenés tarjetas guardadas.</p>
           )}
-          {methods.map(pm => (
-            <div key={pm.id} className="payment-card">
+          {cards.map(card => (
+            <div key={card.id} className="payment-card">
               <div className="payment-card-info">
-                <span className="payment-card-brand">{pm.cardBrand}</span>
-                <span className="payment-card-alias">{pm.alias}</span>
-                <span className="payment-card-last4">•••• {pm.cardLastFour}</span>
+                <span className="payment-card-brand">{card.cardBrand}</span>
+                <span className="payment-card-alias">{card.alias}</span>
+                <span className="payment-card-last4">•••• {card.cardLastFour}</span>
               </div>
-              <button className="btn-danger" onClick={() => handleDelete(pm.id)} disabled={deleting === pm.id}>
-                {deleting === pm.id ? '...' : 'Eliminar'}
+              <button className="btn-danger" onClick={() => handleDelete(card.id)} disabled={deleting === card.id}>
+                {deleting === card.id ? '...' : 'Eliminar'}
               </button>
             </div>
           ))}

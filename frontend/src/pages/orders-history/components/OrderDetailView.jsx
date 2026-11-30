@@ -53,8 +53,20 @@ export default function OrderDetailView({ order, onBack }) {
 
         <div className="confirmed-meta">
           <h3 className="order-detail-section-title">Pago</h3>
-          <p className="order-detail-text">{order.paymentMethod.alias}</p>
-          <p className="order-detail-text">{order.paymentMethod.cardBrand} •••• {order.paymentMethod.cardLastFour}</p>
+          {order.paymentMethod ? (
+            <>
+              <p className="order-detail-text">{order.paymentMethod.alias}</p>
+              <p className="order-detail-text">{order.paymentMethod.cardBrand} •••• {order.paymentMethod.cardLastFour}</p>
+            </>
+          ) : (
+            <p className="order-detail-text">Mercado Pago</p>
+          )}
+          {order.latestPaymentStatus && (
+            <div className="confirmed-meta-row">
+              <span className="confirmed-meta-label">Estado</span>
+              <OrderStatusBadge status={order.latestPaymentStatus} type="payment" />
+            </div>
+          )}
         </div>
       </div>
 

@@ -42,6 +42,11 @@
     })
     .then((data) => {
       loading.hidden = true;
+      if (data.returnUrl) {
+        const cancel = document.getElementById('cancel-link');
+        cancel.href = data.returnUrl;
+        cancel.hidden = false;
+      }
       if (!data.publicKey) {
         throw new Error('Mercado Pago no está configurado (falta la public key).');
       }

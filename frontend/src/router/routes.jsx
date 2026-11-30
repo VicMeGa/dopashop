@@ -13,7 +13,7 @@ import StoreProfilePage from '../pages/store-profile/StoreProfilePage'
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
 
-export default function AppRoutes({ products, loading, categories, cart, onSelect, onBack, onAddToCart, onBackToCart, clearCart, onBackToCatalog }) {
+export default function AppRoutes({ products, loading, categories, cart, onSelect, onBack, onAddToCart, onBackToCart, onBackToCatalog }) {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -43,7 +43,7 @@ export default function AppRoutes({ products, loading, categories, cart, onSelec
         path="/checkout"
         element={
           <ProtectedRoute>
-            <CheckoutPage cart={cart} onBackToCart={onBackToCart} clearCart={clearCart} />
+            <CheckoutPage cart={cart} onBackToCart={onBackToCart} />
           </ProtectedRoute>
         }
       />

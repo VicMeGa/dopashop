@@ -59,6 +59,9 @@ export default function OrdersHistoryPage() {
                 <span className="order-card-total">${order.total.toFixed(2)}</span>
                 <div className="order-card-badges">
                   <OrderStatusBadge status={order.status} type="order" />
+                  {order.latestPaymentStatus && (
+                    <OrderStatusBadge status={order.latestPaymentStatus} type="payment" />
+                  )}
                   {order.shipment && (
                     <OrderStatusBadge status={order.shipment.status} type="shipment" />
                   )}
