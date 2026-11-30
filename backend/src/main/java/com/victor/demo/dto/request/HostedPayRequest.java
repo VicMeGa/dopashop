@@ -14,7 +14,6 @@ public record HostedPayRequest(
         @Max(value = 36, message = "Las cuotas máximas son 36")
         Integer installments,
         @Valid Payer payer,
-        boolean savedCard,
         @Size(max = 128, message = "La clave de idempotencia es demasiado larga")
         String idempotencyKey
 ) {

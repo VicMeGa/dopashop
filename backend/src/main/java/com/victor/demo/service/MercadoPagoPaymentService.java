@@ -96,13 +96,9 @@ public class MercadoPagoPaymentService {
                                 request.payer().identification().number())
                         : null;
 
+        String customerId = order.getUser().getMpCustomerId();
         MpOrderRequest.Payer payer;
-        if (request.savedCard()) {
-            String customerId = order.getUser().getMpCustomerId();
-            if (customerId == null || customerId.isBlank()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                        "No hay un customer de Mercado Pago para la tarjeta guardada");
-            }
+        if (customerId != null && !customerId.isBlank()) {
             payer = new MpOrderRequest.Payer(null, customerId, identification);
         } else {
             payer = new MpOrderRequest.Payer(payerEmail, null, identification);

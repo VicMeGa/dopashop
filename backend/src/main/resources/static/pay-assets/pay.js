@@ -66,82 +66,55 @@
       currency: data.currency || 'MXN'
     }).format(Number(data.total || 0));
 
-    setupSavedCards(mp, data);
+    const initialization = { amount: Number(data.total || 0) };
+    const payer = {};
+    if (data.customerId) payer.customerId = data.customerId;
+    if (data.cards && data.cards.length) payer.cardsIds = data.cards.map((c) => c.mpCardId);
+    if (Object.keys(payer).length > 0) initialization.payer = payer;
 
     const settings = {
-      initialization: { amount: Number(data.total || 0) },
+      initialization,
       customization: {
         paymentMethods: {
-          types: { excluded: ['prepaid_card'] }
+          creditCard: 'all',
+          debitCard: 'all'
         }
       },
       callbacks: {
         onReady: () => { loading.hidden = true; },
         onError: (err) => { showError((err && err.message) || 'Error en el formulario de pago'); },
         onSubmit: async (formData, additionalData) => {
+          const card = (formData && formData.formData) || formData || {};
+          const paymentType = (formData && (formData.paymentType || formData.selectedPaymentMethod)) || '';
+          const typeMap = {
+            creditCard: 'credit_card',
+            debitCard: 'debit_card',
+            prepaidCard: 'prepaid_card',
+            credit_card: 'credit_card',
+            debit_card: 'debit_card',
+            prepaid_card: 'prepaid_card'
+          };
+          const paymentTypeId = (additionalData && additionalData.paymentTypeId)
+            || typeMap[paymentType]
+            || paymentType;
+
           await processPayment(data, {
-            token: formData.token,
-            paymentMethodId: formData.payment_method_id,
-            paymentTypeId: (additionalData && additionalData.paymentTypeId) || formData.payment_type_id,
-            installments: formData.installments || 1,
+            token: card.token,
+            paymentMethodId: card.payment_method_id,
+            paymentTypeId,
+            installments: card.installments || 1,
             payer: {
-              email: formData.payer && formData.payer.email,
-              identification: formData.payer && formData.payer.identification
+              email: card.payer && card.payer.email,
+              identification: card.payer && card.payer.identification
             },
-            savedCard: false,
             idempotencyKey: newIdempotencyKey()
           });
         }
       }
     };
 
-    mp.bricks().create('cardPayment', 'payment-brick', settings)
+    mp.bricks().create('payment', 'payment-brick', settings)
       .catch((err) => showError((err && err.message) || 'No se pudo iniciar el formulario de pago'));
-  }
-
-  function setupSavedCards(mp, data) {
-    const cards = data.cards || [];
-    if (!data.customerId || cards.length === 0) return;
-
-    const section = document.getElementById('saved-cards-section');
-    const select = document.getElementById('saved-card-select');
-    const error = document.getElementById('saved-card-error');
-    const button = document.getElementById('pay-saved-card');
-    section.hidden = false;
-
-    cards.forEach((card) => {
-      const option = document.createElement('option');
-      option.value = card.mpCardId;
-      option.textContent = `${card.alias || 'Tarjeta'} •••• ${card.cardLastFour}`;
-      option.dataset.brand = card.cardBrand || '';
-      option.dataset.type = card.paymentTypeId || 'credit_card';
-      select.appendChild(option);
-    });
-
-    mp.fields.create('securityCode', { placeholder: 'CVV' })
-      .mount('saved-card-cvv');
-
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      error.hidden = true;
-      try {
-        const selected = select.options[select.selectedIndex];
-        const cardToken = await mp.fields.createCardToken({ cardId: select.value });
-        await processPayment(data, {
-          token: cardToken.id,
-          paymentMethodId: selected.dataset.brand,
-          paymentTypeId: selected.dataset.type,
-          installments: 1,
-          savedCard: true,
-          idempotencyKey: newIdempotencyKey()
-        });
-      } catch (err) {
-        error.textContent = err.message || 'No se pudo procesar el pago';
-        error.hidden = false;
-      } finally {
-        button.disabled = false;
-      }
-    });
   }
 
   async function processPayment(data, payload) {
