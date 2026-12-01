@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ejemplo.miapp.data.model.AddressResponse
 import com.ejemplo.miapp.data.model.OrderItemRequest
-import com.ejemplo.miapp.data.model.PaymentMethodResponse
 import com.ejemplo.miapp.ui.cart.CartViewModel
 import com.ejemplo.miapp.ui.common.ErrorBanner
 import com.ejemplo.miapp.ui.common.formatPrice
@@ -61,7 +60,7 @@ fun CheckoutScreen(
     onBackToCart: () -> Unit,
     onManageAddresses: () -> Unit,
     onManagePayments: () -> Unit,
-    onOrderConfirmed: (Long) -> Unit
+    onOpenPayment: (String, Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cartState by cartViewModel.uiState.collectAsStateWithLifecycle()
@@ -70,10 +69,11 @@ fun CheckoutScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
-    LaunchedEffect(uiState.approvedOrderId) {
-        val orderId = uiState.approvedOrderId ?: return@LaunchedEffect
-        viewModel.consumeApprovedOrder()
-        onOrderConfirmed(orderId)
+    LaunchedEffect(uiState.paymentUrl) {
+        val url = uiState.paymentUrl ?: return@LaunchedEffect
+        val orderId = uiState.createdOrderId ?: return@LaunchedEffect
+        viewModel.consumePaymentUrl()
+        onOpenPayment(url, orderId)
     }
 
     if (cartState.isLoading && cartItems.isEmpty()) {
@@ -111,9 +111,7 @@ fun CheckoutScreen(
         return
     }
 
-    if (uiState.errorMessage != null &&
-        (uiState.addresses.isEmpty() || uiState.paymentMethods.isEmpty())
-    ) {
+    if (uiState.errorMessage != null && uiState.addresses.isEmpty()) {
         CheckoutError(
             message = uiState.errorMessage.orEmpty(),
             onRetry = viewModel::load,
@@ -127,17 +125,6 @@ fun CheckoutScreen(
             message = "Necesitás una dirección de envío para continuar.",
             actionLabel = "Agregar dirección",
             onAction = onManageAddresses,
-            secondaryLabel = "Volver al carrito",
-            onSecondary = onBackToCart
-        )
-        return
-    }
-
-    if (uiState.paymentMethods.isEmpty()) {
-        CheckoutMessage(
-            message = "Necesitás un método de pago para continuar.",
-            actionLabel = "Agregar método de pago",
-            onAction = onManagePayments,
             secondaryLabel = "Volver al carrito",
             onSecondary = onBackToCart
         )
@@ -167,10 +154,6 @@ fun CheckoutScreen(
                 ErrorBanner(message = message)
             }
 
-            if (uiState.paymentRejected) {
-                PaymentRejectedBanner()
-            }
-
             if (hasUnavailable) {
                 UnavailableBanner()
             }
@@ -195,19 +178,16 @@ fun CheckoutScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionTitle("Método de pago")
-                uiState.paymentMethods.forEach { method ->
-                    PaymentMethodOption(
-                        method = method,
-                        selected = method.id == uiState.selectedPaymentMethodId,
-                        enabled = !uiState.isSubmitting,
-                        onClick = { viewModel.selectPaymentMethod(method.id) }
-                    )
-                }
+                Text(
+                    text = "Vas a pagar con Mercado Pago. Podés usar una tarjeta guardada o una nueva.",
+                    fontSize = 13.sp,
+                    color = MUTED_COLOR
+                )
                 TextButton(
                     onClick = onManagePayments,
                     enabled = !uiState.isSubmitting
                 ) {
-                    Text("Gestionar métodos de pago")
+                    Text("Gestionar tarjetas")
                 }
             }
 
@@ -250,11 +230,11 @@ fun CheckoutScreen(
 
         CheckoutFooter(
             isSubmitting = uiState.isSubmitting,
-            hasPendingOrder = uiState.pendingOrderId != null,
+            hasPendingOrder = uiState.createdOrderId != null,
             hasUnavailable = hasUnavailable,
             onBackToCart = onBackToCart,
             onConfirm = { viewModel.confirm(orderItems) },
-            onRetryPayment = viewModel::retryPayment
+            onRetryPayment = viewModel::retryPaymentSession
         )
     }
 }
@@ -368,58 +348,6 @@ private fun AddressOption(
 }
 
 @Composable
-private fun PaymentMethodOption(
-    method: PaymentMethodResponse,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) Color(0xFFeff6ff) else Color.White
-        ),
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) PRIMARY_COLOR else BORDER_COLOR
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = selected,
-                onClick = onClick,
-                enabled = enabled,
-                colors = RadioButtonDefaults.colors(selectedColor = PRIMARY_COLOR)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "${method.cardBrand} •••• ${method.cardLastFour}",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TEXT_COLOR
-                )
-                Text(
-                    text = method.alias,
-                    fontSize = 12.sp,
-                    color = MUTED_COLOR
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DefaultBadge() {
     Surface(
         color = Color(0xFFeff6ff),
@@ -443,21 +371,6 @@ private fun SectionTitle(text: String) {
         fontWeight = FontWeight.Bold,
         color = TEXT_COLOR
     )
-}
-
-@Composable
-private fun PaymentRejectedBanner() {
-    Surface(
-        color = Color(0xFFfef3c7),
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Text(
-            text = "Pago rechazado. Podés reintentar o modificar el carrito.",
-            fontSize = 13.sp,
-            color = Color(0xFF92400e),
-            modifier = Modifier.padding(12.dp)
-        )
-    }
 }
 
 @Composable

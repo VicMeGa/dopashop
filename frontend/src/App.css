@@ -981,6 +981,40 @@
   opacity: 0.9;
 }
 
+.confirmed-icon--confirmed { color: #22c55e; }
+.confirmed-icon--processing,
+.confirmed-icon--pending { color: #2563eb; }
+.confirmed-icon--rejected,
+.confirmed-icon--cancelled { color: #e74c3c; }
+
+.confirmed-message {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.confirmed-note {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--text);
+  text-align: center;
+}
+
+.confirmed-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.confirmed-actions .confirmed-btn {
+  flex: 1;
+  min-width: 160px;
+}
+
+.confirmed-retry-btn {
+  background: #2563eb;
+}
+
 /* ── Order status badge ── */
 .order-status-badge {
   display: inline-block;

@@ -1,5 +1,6 @@
 package com.ejemplo.miapp.ui.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +32,8 @@ import com.ejemplo.miapp.ui.orders.OrdersScreen
 import com.ejemplo.miapp.ui.orders.OrdersViewModel
 import com.ejemplo.miapp.ui.payments.PaymentMethodsScreen
 import com.ejemplo.miapp.ui.payments.PaymentMethodsViewModel
+import com.ejemplo.miapp.ui.payments.PaymentWebViewResult
+import com.ejemplo.miapp.ui.payments.PaymentWebViewScreen
 import com.ejemplo.miapp.ui.product.ProductDetailScreen
 import com.ejemplo.miapp.ui.product.ProductDetailViewModel
 import com.ejemplo.miapp.ui.storeprofile.StoreProfileScreen
@@ -122,12 +125,8 @@ fun AppNavHost(
                     },
                     onManageAddresses = { navController.navigate("addresses") },
                     onManagePayments = { navController.navigate("payment-methods") },
-                    onOrderConfirmed = { orderId ->
-                        cartViewModel.clear()
-                        navController.navigate("order-confirmed/$orderId") {
-                            popUpTo("catalog") { inclusive = false }
-                            launchSingleTop = true
-                        }
+                    onOpenPayment = { url, orderId ->
+                        navController.navigate(paymentRoute(url, "order", orderId))
                     }
                 )
             }
@@ -187,6 +186,9 @@ fun AppNavHost(
                 OrderConfirmedScreen(
                     viewModel = viewModel,
                     orderId = orderId,
+                    onOpenPayment = { url ->
+                        navController.navigate(paymentRoute(url, "order", orderId))
+                    },
                     onBackToCatalog = {
                         if (!navController.popBackStack("catalog", inclusive = false)) {
                             navController.navigate("catalog") { launchSingleTop = true }
@@ -212,8 +214,57 @@ fun AppNavHost(
                 redirect = "payment-methods",
                 onRequireAuth = requireLogin
             ) {
-                PaymentMethodsScreen(viewModel = paymentMethodsViewModel)
+                PaymentMethodsScreen(
+                    viewModel = paymentMethodsViewModel,
+                    onOpenPayment = { url ->
+                        navController.navigate(paymentRoute(url, "cards", -1L))
+                    }
+                )
             }
+        }
+
+        composable(
+            route = "payment-webview?url={url}&mode={mode}&orderId={orderId}",
+            arguments = listOf(
+                navArgument("url") { type = NavType.StringType },
+                navArgument("mode") {
+                    type = NavType.StringType
+                    defaultValue = "order"
+                },
+                navArgument("orderId") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                }
+            )
+        ) { entry ->
+            val url = entry.arguments?.getString("url").orEmpty()
+            val mode = entry.arguments?.getString("mode") ?: "order"
+            val orderId = entry.arguments?.getLong("orderId") ?: -1L
+            PaymentWebViewScreen(
+                url = url,
+                fallbackOrderId = orderId,
+                onBack = { navController.popBackStack() },
+                onResult = { result ->
+                    when (result) {
+                        is PaymentWebViewResult.Order -> {
+                            cartViewModel.refresh()
+                            navController.navigate("order-confirmed/${result.orderId}") {
+                                popUpTo("catalog") { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+
+                        PaymentWebViewResult.Cards -> {
+                            paymentMethodsViewModel.load()
+                            if (!navController.popBackStack()) {
+                                navController.navigate("payment-methods") {
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    }
+                }
+            )
         }
 
         composable("my-store") {
@@ -306,6 +357,10 @@ private fun RequireAuth(
     } else {
         content()
     }
+}
+
+private fun paymentRoute(url: String, mode: String, orderId: Long): String {
+    return "payment-webview?url=${Uri.encode(url, "")}&mode=$mode&orderId=$orderId"
 }
 
 private fun navigateAfterAuth(navController: NavHostController, target: String?) {

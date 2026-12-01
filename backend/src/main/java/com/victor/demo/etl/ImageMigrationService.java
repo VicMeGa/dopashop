@@ -26,15 +26,15 @@ public class ImageMigrationService {
     private final MinioClient minioClient;
     private final RestClient httpClient;
     private final String bucket;
-    private final String endpoint;
+    private final String publicEndpoint;
 
     public ImageMigrationService(MinioClient minioClient,
                                  @Value("${minio.bucket-products}") String bucket,
-                                 @Value("${minio.endpoint}") String endpoint) {
+                                 @Value("${minio.public-endpoint}") String publicEndpoint) {
         this.minioClient = minioClient;
         this.httpClient = RestClient.create();
         this.bucket = bucket;
-        this.endpoint = endpoint;
+        this.publicEndpoint = publicEndpoint;
     }
 
     public List<String> migrateImages(List<String> externalUrls, String prefix) {
@@ -67,7 +67,7 @@ public class ImageMigrationService {
                         .stream(new ByteArrayInputStream(data), data.length, -1)
                         .contentType(contentType)
                         .build());
-                publicUrls.add(endpoint + "/" + bucket + "/" + objectName);
+                publicUrls.add(publicEndpoint + "/" + bucket + "/" + objectName);
             } catch (Exception e) {
                 log.error("Failed to migrate image {}: {}", url, e.getMessage());
             }

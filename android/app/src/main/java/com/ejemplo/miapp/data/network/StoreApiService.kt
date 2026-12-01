@@ -6,17 +6,17 @@ import com.ejemplo.miapp.data.model.CartItemRequest
 import com.ejemplo.miapp.data.model.CartResponse
 import com.ejemplo.miapp.data.model.CategoryResponse
 import com.ejemplo.miapp.data.model.CreateOrderRequest
+import com.ejemplo.miapp.data.model.CreatePaymentSessionRequest
 import com.ejemplo.miapp.data.model.CreateReviewRequest
 import com.ejemplo.miapp.data.model.MergeCartRequest
 import com.ejemplo.miapp.data.model.ImageUploadResponse
 import com.ejemplo.miapp.data.model.OrderResponse
-import com.ejemplo.miapp.data.model.PaymentAttemptResponse
-import com.ejemplo.miapp.data.model.PaymentMethodRequest
-import com.ejemplo.miapp.data.model.PaymentMethodResponse
+import com.ejemplo.miapp.data.model.PaymentSessionResponse
 import com.ejemplo.miapp.data.model.ProductUpsertRequest
 import com.ejemplo.miapp.data.model.ReviewResponse
 import com.ejemplo.miapp.data.model.ProductResponse
 import com.ejemplo.miapp.data.model.ProductReviewsSummaryResponse
+import com.ejemplo.miapp.data.model.SavedCardsResponse
 import com.ejemplo.miapp.data.model.StoreRequest
 import com.ejemplo.miapp.data.model.StoreResponse
 import com.ejemplo.miapp.data.model.UpdateCartItemRequest
@@ -95,10 +95,12 @@ interface StoreApiService {
     suspend fun deleteAddress(@Path("id") id: Long): Response<Unit>
 
     @GET("api/payment-methods")
-    suspend fun getPaymentMethods(): List<PaymentMethodResponse>
+    suspend fun getPaymentMethods(): SavedCardsResponse
 
-    @POST("api/payment-methods")
-    suspend fun createPaymentMethod(@Body request: PaymentMethodRequest): PaymentMethodResponse
+    @POST("api/payment-methods/session")
+    suspend fun createCardSession(
+        @Body request: CreatePaymentSessionRequest
+    ): PaymentSessionResponse
 
     @DELETE("api/payment-methods/{id}")
     suspend fun deletePaymentMethod(@Path("id") id: Long): Response<Unit>
@@ -127,8 +129,11 @@ interface StoreApiService {
     @POST("api/orders")
     suspend fun createOrder(@Body request: CreateOrderRequest): OrderResponse
 
-    @POST("api/orders/{id}/pay")
-    suspend fun attemptPayment(@Path("id") id: Long): PaymentAttemptResponse
+    @POST("api/orders/{id}/payment-session")
+    suspend fun createPaymentSession(
+        @Path("id") id: Long,
+        @Body request: CreatePaymentSessionRequest
+    ): PaymentSessionResponse
 
     @GET("api/orders/mine")
     suspend fun getMyOrders(): List<OrderResponse>

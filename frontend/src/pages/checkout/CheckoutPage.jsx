@@ -1,10 +1,10 @@
 import Checkout from './components/Checkout'
 
-export default function CheckoutPage({ cart, onBackToCart, clearCart }) {
+export default function CheckoutPage({ cart, onBackToCart }) {
   return (
     <div className="store-body">
       <main className="store-main">
-        <Checkout cart={cart} onBackToCart={onBackToCart} clearCart={clearCart} />
+        <Checkout cart={cart} onBackToCart={onBackToCart} />
       </main>
     </div>
   )

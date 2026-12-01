@@ -117,7 +117,6 @@ function App() {
         onBack={handleBack}
         onAddToCart={addToCart}
         onBackToCart={handleBackToCart}
-        clearCart={clearCart}
         onBackToCatalog={handleBackToCatalog}
       />
 

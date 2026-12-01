@@ -15,11 +15,15 @@ export async function createOrder(data) {
   return res.json()
 }
 
-export async function attemptPayment(orderId) {
-  const res = await apiFetch(`${BASE}/${orderId}/pay`, { method: 'POST' })
+export async function createPaymentSession(orderId, returnUrl) {
+  const res = await apiFetch(`${BASE}/${orderId}/payment-session`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ returnUrl }),
+  })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.message || err.error || 'Error al procesar pago')
+    throw new Error(err.message || err.error || 'Error al iniciar el pago')
   }
   return res.json()
 }

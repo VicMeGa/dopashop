@@ -11,7 +11,6 @@ import java.util.List;
 
 public record CreateOrderRequest(
         @NotNull(message = "Debes seleccionar una dirección") Long addressId,
-        @NotNull(message = "Debes seleccionar un método de pago") Long paymentMethodId,
         @NotEmpty(message = "La orden debe tener al menos un producto")
         @Size(max = 50, message = "La orden no puede tener más de 50 productos distintos")
         @Valid List<OrderItemRequest> items

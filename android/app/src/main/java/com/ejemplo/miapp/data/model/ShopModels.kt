@@ -26,10 +26,31 @@ data class PaymentMethodResponse(
     val cardBrand: String
 )
 
-data class PaymentMethodRequest(
-    val alias: String,
+data class SavedCardResponse(
+    val id: Long,
+    val mpCardId: String?,
+    val alias: String?,
     val cardLastFour: String,
-    val cardBrand: String
+    val cardBrand: String,
+    val paymentTypeId: String?,
+    val expirationMonth: Int?,
+    val expirationYear: Int?
+)
+
+data class SavedCardsResponse(
+    val customerId: String?,
+    val cards: List<SavedCardResponse> = emptyList()
+)
+
+data class CreatePaymentSessionRequest(
+    val returnUrl: String
+)
+
+data class PaymentSessionResponse(
+    val token: String,
+    val paymentUrl: String,
+    val paymentPath: String?,
+    val expiresAt: String?
 )
 
 data class OrderItemRequest(
@@ -39,7 +60,6 @@ data class OrderItemRequest(
 
 data class CreateOrderRequest(
     val addressId: Long,
-    val paymentMethodId: Long,
     val items: List<OrderItemRequest>
 )
 
@@ -66,14 +86,7 @@ data class OrderResponse(
     val createdAt: String,
     val items: List<OrderItemResponse>,
     val address: AddressResponse,
-    val paymentMethod: PaymentMethodResponse,
+    val paymentMethod: PaymentMethodResponse?,
     val shipment: ShipmentResponse?,
     val latestPaymentStatus: String?
-)
-
-data class PaymentAttemptResponse(
-    val transactionId: Long,
-    val status: String,
-    val message: String,
-    val order: OrderResponse
 )

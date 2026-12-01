@@ -151,18 +151,30 @@ private fun OrderDetailContent(
             Text(order.address.country, fontSize = 13.sp, color = MUTED_COLOR)
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionTitle("Pago")
-            Text(
-                text = "${order.paymentMethod.cardBrand} •••• ${order.paymentMethod.cardLastFour}",
-                fontSize = 14.sp,
-                color = TEXT_COLOR
-            )
-            Text(
-                text = order.paymentMethod.alias,
-                fontSize = 13.sp,
-                color = MUTED_COLOR
-            )
+            val paymentMethod = order.paymentMethod
+            if (paymentMethod != null) {
+                Text(
+                    text = "${paymentMethod.cardBrand} •••• ${paymentMethod.cardLastFour}",
+                    fontSize = 14.sp,
+                    color = TEXT_COLOR
+                )
+                Text(
+                    text = paymentMethod.alias,
+                    fontSize = 13.sp,
+                    color = MUTED_COLOR
+                )
+            } else {
+                Text(
+                    text = "Mercado Pago",
+                    fontSize = 14.sp,
+                    color = TEXT_COLOR
+                )
+            }
+            order.latestPaymentStatus?.let { status ->
+                OrderStatusBadge(status = status, type = OrderBadgeType.PAYMENT)
+            }
         }
 
         order.shipment?.let { shipment ->

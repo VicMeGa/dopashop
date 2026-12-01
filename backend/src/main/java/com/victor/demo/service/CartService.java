@@ -105,13 +105,17 @@ public class CartService {
 
     @Transactional
     public void clear() {
-        User user = currentUserProvider.getCurrentUser();
-        Cart cart = cartRepository.findByUserId(user.getId()).orElse(null);
+        clearForUser(currentUserProvider.getCurrentUser().getId());
+    }
+
+    @Transactional
+    public void clearForUser(Long userId) {
+        Cart cart = cartRepository.findByUserId(userId).orElse(null);
         if (cart == null || cart.getItems().isEmpty()) return;
 
         cart.getItems().clear();
         cartRepository.save(cart);
-        log.info("Carrito: vaciado userId={}", user.getId());
+        log.info("Carrito: vaciado userId={}", userId);
     }
 
     @Transactional

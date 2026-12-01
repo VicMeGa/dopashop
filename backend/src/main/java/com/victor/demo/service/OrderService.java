@@ -26,20 +26,20 @@ public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
+    @org.springframework.beans.factory.annotation.Value("${mp.order-expiration-hours:24}")
+    private int orderExpirationHours = 24;
+
     private final OrderRepository orderRepository;
     private final AddressRepository addressRepository;
-    private final PaymentMethodRepository paymentMethodRepository;
     private final ProductRepository productRepository;
     private final CurrentUserProvider currentUserProvider;
 
     public OrderService(OrderRepository orderRepository,
                         AddressRepository addressRepository,
-                        PaymentMethodRepository paymentMethodRepository,
                         ProductRepository productRepository,
                         CurrentUserProvider currentUserProvider) {
         this.orderRepository = orderRepository;
         this.addressRepository = addressRepository;
-        this.paymentMethodRepository = paymentMethodRepository;
         this.productRepository = productRepository;
         this.currentUserProvider = currentUserProvider;
     }
@@ -53,13 +53,6 @@ public class OrderService {
         if (!address.getUser().getId().equals(user.getId())) {
             log.warn("Orden: la dirección {} no pertenece al userId={}", request.addressId(), user.getId());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La dirección no pertenece al usuario actual");
-        }
-
-        PaymentMethod paymentMethod = paymentMethodRepository.findById(request.paymentMethodId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Método de pago no encontrado"));
-        if (!paymentMethod.getUser().getId().equals(user.getId())) {
-            log.warn("Orden: el método de pago {} no pertenece al userId={}", request.paymentMethodId(), user.getId());
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El método de pago no pertenece al usuario actual");
         }
 
         List<OrderItem> orderItems = new ArrayList<>();
@@ -103,9 +96,9 @@ public class OrderService {
         Order order = new Order();
         order.setUser(user);
         order.setAddress(address);
-        order.setPaymentMethod(paymentMethod);
         order.setStatus(OrderStatus.PENDING);
         order.setTotal(total);
+        order.setExpiresAt(java.time.LocalDateTime.now().plusHours(orderExpirationHours));
         order.setOrderItems(orderItems);
         orderItems.forEach(item -> item.setOrder(order));
         orderRepository.save(order);

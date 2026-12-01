@@ -1,34 +1,24 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import * as addressesApi from '../../../api/addresses.api'
-import * as pmApi from '../../../api/paymentMethods.api'
 import * as ordersApi from '../../../api/orders.api'
 
-export default function Checkout({ cart, onBackToCart, clearCart }) {
-  const navigate = useNavigate()
+export default function Checkout({ cart, onBackToCart }) {
   const [addresses, setAddresses] = useState([])
-  const [paymentMethods, setPaymentMethods] = useState([])
   const [selectedAddressId, setSelectedAddressId] = useState(null)
-  const [selectedPmId, setSelectedPmId] = useState(null)
   const [loadingData, setLoadingData] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [pendingOrderId, setPendingOrderId] = useState(null)
-  const [paymentRejected, setPaymentRejected] = useState(false)
+  const [createdOrderId, setCreatedOrderId] = useState(null)
 
   useEffect(() => {
     async function load() {
       try {
-        const [addrs, pms] = await Promise.all([
-          addressesApi.getAddresses(),
-          pmApi.getPaymentMethods(),
-        ])
+        const addrs = await addressesApi.getAddresses()
         setAddresses(addrs)
-        setPaymentMethods(pms)
         const defaultAddr = addrs.find(a => a.isDefault)
         if (defaultAddr) setSelectedAddressId(defaultAddr.id)
         else if (addrs.length > 0) setSelectedAddressId(addrs[0].id)
-        if (pms.length > 0) setSelectedPmId(pms[0].id)
       } catch (e) {
         setError(e.message)
       } finally {
@@ -53,7 +43,7 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
   }
 
   if (loadingData) {
-    return <div className="store-loading">Cargando datos de envío y pago...</div>
+    return <div className="store-loading">Cargando datos de envío...</div>
   }
 
   if (addresses.length === 0) {
@@ -67,65 +57,36 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
     )
   }
 
-  if (paymentMethods.length === 0) {
-    return (
-      <div className="checkout-empty">
-        <p>Necesitás un método de pago para continuar.</p>
-        <Link to="/payment-methods" className="checkout-confirm-btn" style={{ textDecoration: 'none', display: 'inline-block', marginTop: 16 }}>
-          Agregar método de pago
-        </Link>
-      </div>
-    )
-  }
-
   async function handleConfirm() {
-    if (hasUnavailable) {
-      setError('Hay productos sin stock suficiente. Modificá el carrito para continuar.')
+    if (hasUnavailable || submitting) {
+      if (hasUnavailable) {
+        setError('Hay productos sin stock suficiente. Modificá el carrito para continuar.')
+      }
       return
     }
     setError('')
     setSubmitting(true)
-    setPaymentRejected(false)
     try {
-      const items = cart.map(item => ({
-        productId: item.product.id,
-        quantity: item.quantity,
-      }))
-      const order = await ordersApi.createOrder({
-        addressId: selectedAddressId,
-        paymentMethodId: selectedPmId,
-        items,
-      })
-      setPendingOrderId(order.id)
-      const payment = await ordersApi.attemptPayment(order.id)
-      if (payment.status === 'APPROVED') {
-        clearCart()
-        navigate(`/order-confirmed/${order.id}`)
-      } else {
-        setPaymentRejected(true)
+      let orderId = createdOrderId
+      if (!orderId) {
+        const items = cart.map(item => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+        }))
+        const order = await ordersApi.createOrder({
+          addressId: selectedAddressId,
+          items,
+        })
+        orderId = order.id
+        setCreatedOrderId(orderId)
       }
+      const session = await ordersApi.createPaymentSession(
+        orderId,
+        `${window.location.origin}/order-confirmed/${orderId}`
+      )
+      window.location.assign(session.paymentUrl)
     } catch (e) {
       setError(e.message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function handleRetryPayment() {
-    if (!pendingOrderId) return
-    setError('')
-    setSubmitting(true)
-    try {
-      const payment = await ordersApi.attemptPayment(pendingOrderId)
-      if (payment.status === 'APPROVED') {
-        clearCart()
-        navigate(`/order-confirmed/${pendingOrderId}`)
-      } else {
-        setPaymentRejected(true)
-      }
-    } catch (e) {
-      setError(e.message)
-    } finally {
       setSubmitting(false)
     }
   }
@@ -136,12 +97,24 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
 
       {error && <p className="auth-error">{error}</p>}
 
+      {createdOrderId && (
+        <p className="checkout-option-detail">
+          Orden #{createdOrderId} creada. Reintentá el pago para continuar.
+        </p>
+      )}
+
       <div className="checkout-section">
         <h3>Dirección de envío</h3>
         <div className="checkout-options">
           {addresses.map(addr => (
             <label key={addr.id} className={`checkout-option ${selectedAddressId === addr.id ? 'selected' : ''}`}>
-              <input type="radio" name="address" checked={selectedAddressId === addr.id} onChange={() => setSelectedAddressId(addr.id)} />
+              <input
+                type="radio"
+                name="address"
+                checked={selectedAddressId === addr.id}
+                disabled={!!createdOrderId}
+                onChange={() => setSelectedAddressId(addr.id)}
+              />
               <div>
                 <p className="checkout-option-label">{addr.street}</p>
                 <p className="checkout-option-detail">{addr.city}, {addr.state} {addr.zipCode}</p>
@@ -155,17 +128,11 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
 
       <div className="checkout-section">
         <h3>Método de pago</h3>
-        <div className="checkout-options">
-          {paymentMethods.map(pm => (
-            <label key={pm.id} className={`checkout-option ${selectedPmId === pm.id ? 'selected' : ''}`}>
-              <input type="radio" name="paymentMethod" checked={selectedPmId === pm.id} onChange={() => setSelectedPmId(pm.id)} />
-              <span className="payment-card-brand">{pm.cardBrand}</span>
-              <span className="payment-card-last4">•••• {pm.cardLastFour}</span>
-              <span className="payment-card-alias">{pm.alias}</span>
-            </label>
-          ))}
-        </div>
-        <Link to="/payment-methods" className="header-link">Gestionar métodos de pago</Link>
+        <p className="checkout-option-detail">
+          Al confirmar, se abre Mercado Pago para pagar con tarjeta nueva o guardada.
+          Solo aceptamos tarjetas de crédito o débito.
+        </p>
+        <Link to="/payment-methods" className="header-link">Gestionar tarjetas</Link>
       </div>
 
       <div className="checkout-section">
@@ -197,12 +164,6 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
         </div>
       </div>
 
-      {paymentRejected && (
-        <div className="payment-rejected">
-          <p>Pago rechazado. Podés reintentar o modificar el carrito.</p>
-        </div>
-      )}
-
       {hasUnavailable && (
         <div className="payment-rejected">
           <p>Hay productos sin stock suficiente. Modificá el carrito para continuar.</p>
@@ -211,17 +172,11 @@ export default function Checkout({ cart, onBackToCart, clearCart }) {
 
       <div className="checkout-actions">
         <button className="checkout-back-btn" onClick={onBackToCart} disabled={submitting}>
-          {paymentRejected ? 'Modificar carrito' : 'Regresar al carrito'}
+          Regresar al carrito
         </button>
-        {paymentRejected ? (
-          <button className="checkout-confirm-btn" onClick={handleRetryPayment} disabled={submitting}>
-            {submitting ? 'Procesando...' : 'Reintentar pago'}
-          </button>
-        ) : (
-          <button className="checkout-confirm-btn" onClick={handleConfirm} disabled={submitting || hasUnavailable}>
-            {submitting ? 'Procesando...' : 'Confirmar compra'}
-          </button>
-        )}
+        <button className="checkout-confirm-btn" onClick={handleConfirm} disabled={submitting || hasUnavailable}>
+          {submitting ? 'Procesando...' : (createdOrderId ? 'Reintentar pago' : 'Confirmar compra')}
+        </button>
       </div>
     </div>
   )

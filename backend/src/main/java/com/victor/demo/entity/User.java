@@ -13,7 +13,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(exclude = {"addresses", "paymentMethods", "orders", "reviews", "store"})
+@ToString(exclude = {"addresses", "paymentMethods", "orders", "reviews", "store", "mpCustomerId"})
 @Entity
 @Table(name = "users")
 public class User {
@@ -31,6 +31,9 @@ public class User {
 
     @Column(name = "full_name", nullable = false)
     private String fullName;
+
+    @Column(name = "mp_customer_id", unique = true, length = 64)
+    private String mpCustomerId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

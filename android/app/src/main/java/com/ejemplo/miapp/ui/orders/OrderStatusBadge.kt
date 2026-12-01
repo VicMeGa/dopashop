@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.sp
 
 enum class OrderBadgeType {
     ORDER,
-    SHIPMENT
+    SHIPMENT,
+    PAYMENT
 }
 
 private data class BadgeStyle(
@@ -35,6 +36,15 @@ private val SHIPMENT_STATUS_STYLES = mapOf(
     "DELIVERED" to BadgeStyle("Entregado", Color(0xFFdcfce7), Color(0xFF166534))
 )
 
+private val PAYMENT_STATUS_STYLES = mapOf(
+    "PENDING" to BadgeStyle("Pago pendiente", Color(0xFFf3f4f6), Color(0xFF6b6375)),
+    "PROCESSING" to BadgeStyle("Procesando pago", Color(0xFFdbeafe), Color(0xFF1d4ed8)),
+    "APPROVED" to BadgeStyle("Pago aprobado", Color(0xFFdcfce7), Color(0xFF166534)),
+    "REJECTED" to BadgeStyle("Pago rechazado", Color(0xFFfee2e2), Color(0xFFb91c1c)),
+    "REFUNDED" to BadgeStyle("Pago reembolsado", Color(0xFFf3e8ff), Color(0xFF7e22ce)),
+    "CANCELLED" to BadgeStyle("Pago cancelado", Color(0xFFfee2e2), Color(0xFFb91c1c))
+)
+
 private val FALLBACK_STYLE = BadgeStyle("", Color(0xFFf3f4f6), Color(0xFF6b6375))
 
 @Composable
@@ -42,10 +52,10 @@ fun OrderStatusBadge(
     status: String,
     type: OrderBadgeType = OrderBadgeType.ORDER
 ) {
-    val styles = if (type == OrderBadgeType.SHIPMENT) {
-        SHIPMENT_STATUS_STYLES
-    } else {
-        ORDER_STATUS_STYLES
+    val styles = when (type) {
+        OrderBadgeType.SHIPMENT -> SHIPMENT_STATUS_STYLES
+        OrderBadgeType.PAYMENT -> PAYMENT_STATUS_STYLES
+        OrderBadgeType.ORDER -> ORDER_STATUS_STYLES
     }
     val style = styles[status] ?: FALLBACK_STYLE.copy(label = status)
 

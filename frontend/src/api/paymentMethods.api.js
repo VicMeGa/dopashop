@@ -8,15 +8,15 @@ export async function getPaymentMethods() {
   return res.json()
 }
 
-export async function createPaymentMethod(data) {
-  const res = await apiFetch(BASE, {
+export async function createCardSession(returnUrl) {
+  const res = await apiFetch(`${BASE}/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    body: JSON.stringify({ returnUrl }),
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.message || err.error || 'Error al crear método de pago')
+    throw new Error(err.message || err.error || 'Error al agregar la tarjeta')
   }
   return res.json()
 }

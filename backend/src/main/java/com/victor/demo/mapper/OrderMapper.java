@@ -29,7 +29,9 @@ public class OrderMapper {
                 order.getCreatedAt(),
                 items,
                 AddressMapper.toResponse(order.getAddress()),
-                PaymentMethodMapper.toResponse(order.getPaymentMethod()),
+                order.getPaymentMethod() != null
+                        ? PaymentMethodMapper.toResponse(order.getPaymentMethod())
+                        : null,
                 ShipmentMapper.toResponse(order.getShipment()),
                 latestPaymentStatus
         );

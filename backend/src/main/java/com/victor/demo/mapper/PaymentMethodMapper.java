@@ -8,6 +8,7 @@ public class PaymentMethodMapper {
     private PaymentMethodMapper() {}
 
     public static PaymentMethodResponse toResponse(PaymentMethod pm) {
+        if (pm == null) return null;
         return new PaymentMethodResponse(
                 pm.getId(),
                 pm.getAlias(),

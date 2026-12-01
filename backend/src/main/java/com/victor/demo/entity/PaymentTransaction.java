@@ -33,6 +33,30 @@ public class PaymentTransaction {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
+    @Column(name = "mp_order_id", length = 64, unique = true)
+    private String mpOrderId;
+
+    @Column(name = "mp_payment_id", length = 64)
+    private String mpPaymentId;
+
+    @Column(name = "mp_status", length = 64)
+    private String mpStatus;
+
+    @Column(name = "mp_status_detail", length = 128)
+    private String mpStatusDetail;
+
+    @Column(name = "payment_method_id", length = 64)
+    private String paymentMethodId;
+
+    @Column(name = "installments")
+    private Integer installments;
+
+    @Column(name = "idempotency_key", length = 128)
+    private String idempotencyKey;
+
+    @Column(name = "mp_customer_id", length = 64)
+    private String mpCustomerId;
+
     @Column(name = "processed_at")
     private LocalDateTime processedAt;
 
