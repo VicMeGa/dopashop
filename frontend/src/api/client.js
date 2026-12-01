@@ -1,4 +1,5 @@
 import { refresh } from './auth.api'
+import { apiUrl } from './base'
 
 async function getAccessToken() {
   return localStorage.getItem('accessToken')
@@ -36,7 +37,7 @@ export async function apiFetch(url, options = {}) {
   if (token && !url.startsWith('/api/auth/')) {
     headers['Authorization'] = `Bearer ${token}`
   }
-  let res = await fetch(url, { ...options, headers })
+  let res = await fetch(apiUrl(url), { ...options, headers })
 
   if (res.status === 401 && !url.startsWith('/api/auth/')) {
     const refreshToken = await getRefreshToken()
@@ -45,7 +46,7 @@ export async function apiFetch(url, options = {}) {
       if (data) {
         setTokens(data.accessToken, data.refreshToken)
         headers['Authorization'] = `Bearer ${data.accessToken}`
-        res = await fetch(url, { ...options, headers })
+        res = await fetch(apiUrl(url), { ...options, headers })
       } else {
         clearTokens()
         if (onUnauthenticated) onUnauthenticated()

@@ -1,4 +1,5 @@
 import { apiFetch } from './client'
+import { apiUrl } from './base'
 
 const BASE = '/api/products'
 
@@ -18,7 +19,7 @@ export async function createReview(productId, data) {
 }
 
 export async function getReviewsForProduct(productId) {
-  const res = await fetch(`${BASE}/${productId}/reviews`)
+  const res = await fetch(apiUrl(`${BASE}/${productId}/reviews`))
   if (!res.ok) throw new Error('Error al cargar reseñas')
   return res.json()
 }

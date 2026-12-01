@@ -1,3 +1,5 @@
+import { apiUrl } from './base'
+
 const BASE = '/api/store'
 
 export async function fetchProducts(params = {}) {
@@ -7,13 +9,13 @@ export async function fetchProducts(params = {}) {
   if (params.priceMin) query.set('priceMin', params.priceMin)
   if (params.priceMax) query.set('priceMax', params.priceMax)
   const qs = query.toString()
-  const res = await fetch(`${BASE}/products${qs ? '?' + qs : ''}`)
+  const res = await fetch(apiUrl(`${BASE}/products${qs ? '?' + qs : ''}`))
   if (!res.ok) throw new Error('Error al cargar productos')
   return res.json()
 }
 
 export async function fetchProduct(id) {
-  const res = await fetch(`${BASE}/products/${id}`)
+  const res = await fetch(apiUrl(`${BASE}/products/${id}`))
   if (!res.ok) throw new Error('Error al cargar el producto')
   return res.json()
 }
