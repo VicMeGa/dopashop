@@ -11,6 +11,11 @@
 
 * { box-sizing: border-box; }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -19,16 +24,18 @@ body {
 }
 
 .pay-shell {
+  width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 16px 12px 48px;
 }
 
 .pay-header {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   margin-bottom: 16px;
 }
 
@@ -49,9 +56,11 @@ body {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 20px;
+  padding: 16px;
   margin-bottom: 16px;
 }
+
+#payment-section { padding: 12px; }
 
 .card h2 { margin: 0 0 8px; font-size: 18px; }
 .amount { font-size: 26px; font-weight: 700; margin: 0 0 16px; }
@@ -66,10 +75,20 @@ label {
 
 input {
   width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 15px;
+}
+
+.mp-field,
+#payment-brick,
+#payment-brick iframe,
+iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
 }
 
 .mp-field {
@@ -79,8 +98,17 @@ input {
   padding: 0 10px;
 }
 
-.row { display: flex; gap: 12px; }
-.row > div { flex: 1; }
+.mp-field iframe { display: block; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.row > div {
+  flex: 1 1 140px;
+  min-width: 0;
+}
 
 button, .primary {
   display: inline-block;
@@ -107,3 +135,12 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 }
 
 .error-text { color: var(--error); font-size: 13px; margin-top: 12px; }
+
+@media (max-width: 420px) {
+  .pay-shell { padding-inline: 10px; }
+  .card { padding: 12px; }
+  #payment-section { padding: 8px; }
+  .amount { font-size: 22px; }
+  .row { flex-direction: column; gap: 0; }
+  .row > div { flex: 1 1 auto; }
+}
