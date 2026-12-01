@@ -23,14 +23,14 @@ public class ImageUploadService {
 
     private final MinioClient minioClient;
     private final String bucket;
-    private final String endpoint;
+    private final String publicEndpoint;
 
     public ImageUploadService(MinioClient minioClient,
                               @Value("${minio.bucket-products}") String bucket,
-                              @Value("${minio.endpoint}") String endpoint) {
+                              @Value("${minio.public-endpoint}") String publicEndpoint) {
         this.minioClient = minioClient;
         this.bucket = bucket;
-        this.endpoint = endpoint;
+        this.publicEndpoint = publicEndpoint;
     }
 
     public String uploadProductImage(MultipartFile file, Long storeId) {
@@ -58,7 +58,7 @@ public class ImageUploadService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo subir la imagen");
         }
         log.info("Imagen subida a MinIO objectName={} storeId={} tamaño={}B", objectName, storeId, file.getSize());
-        return endpoint + "/" + bucket + "/" + objectName;
+        return publicEndpoint + "/" + bucket + "/" + objectName;
     }
 
     private String sanitizeFileName(String original) {

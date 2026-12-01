@@ -47,6 +47,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                 .requestMatchers("/api/payments/session/**").permitAll()
                 .requestMatchers("/pay.html", "/pay-assets/**", "/favicon.ico").permitAll()
+                .requestMatchers("/media/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/*/reviews").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/stores/{id:\\d+}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/stores/{storeId:\\d+}/products").permitAll()
