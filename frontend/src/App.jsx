@@ -17,6 +17,7 @@ function App() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [cartOpen, setCartOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const {
     items: cart,
     itemCount: cartCount,
@@ -67,8 +68,29 @@ function App() {
 
   return (
     <div className="store">
-      <header className="store-header">
+      <header className={`store-header${menuOpen ? ' menu-open' : ''}`}>
         <h1 onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>dopaShop</h1>
+        <button
+          className="menu-toggle"
+          aria-label="Menú"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            {menuOpen ? (
+              <>
+                <path d="M6 6l12 12" />
+                <path d="M18 6L6 18" />
+              </>
+            ) : (
+              <>
+                <path d="M3 6h18" />
+                <path d="M3 12h18" />
+                <path d="M3 18h18" />
+              </>
+            )}
+          </svg>
+        </button>
         <input
           type="text"
           placeholder="Buscar productos..."
@@ -81,7 +103,7 @@ function App() {
             setSearchParams(next, { replace: true })
           }}
         />
-        <div className="header-auth">
+        <div className="header-auth" onClick={() => setMenuOpen(false)}>
           {isAuthenticated ? (
             <>
               <span className="header-user">{user.fullName}</span>
